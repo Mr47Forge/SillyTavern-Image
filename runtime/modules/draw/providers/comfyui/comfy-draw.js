@@ -2943,7 +2943,7 @@ async function renderGalleryManagement() {
         const grid = document.createElement('div');
         grid.className = 'gallery-slots';
 
-        slotIds.slice(0, 8).forEach((slotId, index) => {
+        const renderSlotButton = (slotId, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'gallery-slot-btn';
@@ -2969,9 +2969,40 @@ async function renderGalleryManagement() {
 
             button.append(img, label, sub);
             grid.appendChild(button);
-        });
+        };
+
+        const SLOT_PAGE_SIZE = 8;
+        let visibleCount = Math.min(SLOT_PAGE_SIZE, slotIds.length);
+        for (let i = 0; i < visibleCount; i++) {
+            renderSlotButton(slotIds[i], i);
+        }
+
+        let moreBtn = null;
+        if (slotIds.length > visibleCount) {
+            moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'btn btn-sm';
+            moreBtn.style.cssText = 'margin-top:12px;width:100%;';
+            const updateLabel = () => {
+                moreBtn.textContent = `加载更多（还有 ${slotIds.length - visibleCount} 组）`;
+            };
+            updateLabel();
+            moreBtn.addEventListener('click', () => {
+                const next = Math.min(visibleCount + SLOT_PAGE_SIZE, slotIds.length);
+                for (let i = visibleCount; i < next; i++) {
+                    renderSlotButton(slotIds[i], i);
+                }
+                visibleCount = next;
+                if (visibleCount >= slotIds.length) {
+                    moreBtn.remove();
+                } else {
+                    updateLabel();
+                }
+            });
+        }
 
         card.append(head, grid);
+        if (moreBtn) card.appendChild(moreBtn);
         container.appendChild(card);
     }
 }
