@@ -136,6 +136,7 @@ const DEFAULT_COMFY_DRAW_SETTINGS = {
     auth: '',
     timeout: 120000,
     useImageBackendJobs: false,
+    generateNegativePrompt: true,
     mode: 'manual',
     overrideSize: 'default',
     showFloorButton: true,
@@ -444,6 +445,7 @@ function normalizeSettings(raw = {}) {
         auth: String(raw.auth ?? ''),
         timeout: normalizeNumber(raw.timeout, DEFAULT_COMFY_DRAW_SETTINGS.timeout, 10000, 600000),
         useImageBackendJobs: raw.useImageBackendJobs === true,
+        generateNegativePrompt: raw.generateNegativePrompt !== false,
         selectedPresetId,
         selectedWorkflowPresetId,
         builtinWorkflowId,
@@ -2462,6 +2464,7 @@ function fillForm(settings) {
     setValue('comfy-connection-mode', settings.connectionMode || 'proxy');
     setValue('comfy-draw-auth', settings.auth || '');
     setChecked('comfy-use-image-backend-jobs', settings.useImageBackendJobs === true);
+    setChecked('comfy-generate-negative-prompt', settings.generateNegativePrompt !== false);
     updateConnectionModeUI(settings.connectionMode || 'proxy', settings.useImageBackendJobs === true);
     setValue('comfy-draw-host', settings.host);
     setValue('comfy-draw-timeout', settings.timeout);
@@ -2532,6 +2535,7 @@ function readForm() {
         auth: getValue('comfy-draw-auth').trim(),
         timeout: normalizeNumber(getValue('comfy-draw-timeout'), current.timeout, 10000, 600000),
         useImageBackendJobs: getChecked('comfy-use-image-backend-jobs'),
+        generateNegativePrompt: getChecked('comfy-generate-negative-prompt'),
         builtinWorkflowId: getValue('comfy-builtin-workflow') || current.builtinWorkflowId || DEFAULT_COMFY_DRAW_SETTINGS.builtinWorkflowId,
         presets: current.presets.map(item => item.id === current.selectedPresetId ? { ...preset, id: item.id, name: item.name } : item),
     };
@@ -4095,6 +4099,7 @@ function renderPromptChainPreview(settings = getSettings()) {
     preview.style.whiteSpace = 'pre-wrap';
     preview.textContent = buildDirectDrawInstruction({
         preset: getActivePreset(settings),
+        generateNegative: settings.generateNegativePrompt !== false,
         prompts: { ...preset, topSystem: getValue('comfy-prompt-system'),
             tagGuideContent: getValue('comfy-prompt-guide'), sceneRules: getValue('comfy-prompt-format') },
     });
@@ -4421,6 +4426,7 @@ async function getDirectDrawInstruction(chat = getContext().chat || []) {
     }
     return expandScenePromptText(buildDirectDrawInstruction({
         preset: getActivePreset(settings), prompts,
+        generateNegative: settings.generateNegativePrompt !== false,
         characters: selectEnabledCharacters(characterLibraryFromSettings(shared)),
         worldbook,
         closingTag,
