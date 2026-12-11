@@ -2971,7 +2971,7 @@ async function renderGalleryManagement() {
             grid.appendChild(button);
         };
 
-        const SLOT_PAGE_SIZE = 8;
+        const SLOT_PAGE_SIZE = 14;
         let visibleCount = Math.min(SLOT_PAGE_SIZE, slotIds.length);
         for (let i = 0; i < visibleCount; i++) {
             renderSlotButton(slotIds[i], i);
