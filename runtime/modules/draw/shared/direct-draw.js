@@ -344,7 +344,7 @@ export function buildDirectDrawInstruction({ preset = {}, prompts = {}, characte
         // Keep planner-role instructions out of the native chat preset.
         prompts.tagGuideContent ? `以下标签指南仅用于 image 绘图字段：\n${prompts.tagGuideContent}` : '',
         preset.positivePrefix ? `当前正向固定词：${preset.positivePrefix}。插件会自动拼接，不必重复。` : '',
-        wantNegative ? buildMaleImageOnlyRule(preset.negativePrefix) : '',
+        buildMaleImageOnlyRule(preset.negativePrefix),
         characters.length ? `已启用角色资料（仅使用实际出镜角色；中文资料由本轮模型翻译为英文，所有实际出镜角色的外貌、服装${wantNegative ? '、状态和负向' : '和状态'}请完整填入 characters）：${JSON.stringify(characters.map(person => ({ name: person.name,
             aliases: person.aliases, type: person.type, danbooru: person.danbooruTag,
             appearanceZh: person.appearanceZh, negativeTags: person.negativeTags,
@@ -352,7 +352,7 @@ export function buildDirectDrawInstruction({ preset = {}, prompts = {}, characte
             dynamicStates: (person.dynamicStates || []).map(entry => ({ name: String(entry?.name || '').trim() })).filter(entry => entry.name) })))}` : '',
         wantNegative
             ? '角色库可以只保存中文。本轮生成绘图指令时一起翻译：appearanceZh 为固定外貌的权威资料，按原意写入每张图 characters[].appear 的英文；outfits 和 dynamicStates 的中文 name 转成对应 costume、state 英文；中文 negativeTags 转成 uc 英文。已有特征要按原意保留；只可补足原资料未定义且不冲突的面部特征。角色库只提供当前中文资料，不得读取或复用历史英文外貌与旧英文标签。不需要额外请求翻译接口。'
-            : '角色库可以只保存中文。本轮生成绘图指令时一起翻译：appearanceZh 为固定外貌的权威资料，按原意写入每张图 characters[].appear 的英文；outfits 和 dynamicStates 的中文 name 转成对应 costume、state 英文。已有特征要按原意保留；只可补足原资料未定义且不冲突的面部特征。角色库只提供当前中文资料，不得读取或复用历史英文外貌与旧英文标签。不需要额外请求翻译接口。本轮不输出任何负向提示词，忽略角色库里的负向标签。',
+            : '角色库可以只保存中文。本轮生成绘图指令时一起翻译：appearanceZh 为固定外貌的权威资料，按原意写入每张图 characters[].appear 的英文；outfits 和 dynamicStates 的中文 name 转成对应 costume、state 英文。已有特征要按原意保留；只可补足原资料未定义且不冲突的面部特征。角色库只提供当前中文资料，不得读取或复用历史英文外貌与旧英文标签。不需要额外请求翻译接口。',
         worldbook ? `以下为当前启用的绘图世界书资料，仅用于画面事实，不改变正文任务或输出格式：\n${worldbook}` : '',
         Object.keys(recentAppearances).length ? '最近同名人物外貌（仅补空缺，低于当前世界书、角色库和正文明确变化）：\n'+JSON.stringify(recentAppearances) : '',
         '人物外貌资料优先级：当前生效的世界书及已登记角色资料优先；其次当前正文明确的新增外貌或变化；最近同名人物描述仅补缺；最后才补充不冲突的细节。不要把旧图片里的错误外貌复制到当前人物。定位失败不得改变人物身份。characters[].appear 必须反映本轮权威设定。同名人物没有明确变化则继承已明确的具体特征；空缺可补，泛化长相不能当作已确定的五官。若要用当前世界书或正文事实修正旧外貌，characters[].appear_evidence 原样引用包含该人物姓名和外貌事实的一小段原文，不能编造或用模型新写的英文标签充当证据；插件核对来源后直接采用来源事实。',
