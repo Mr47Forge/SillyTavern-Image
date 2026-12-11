@@ -563,8 +563,8 @@ select.input { cursor: pointer; }
                         <div id="comfy-backend-guide" class="hidden"></div>
                     </div>
                     <div class="form-group">
-                        <label class="check-row"><input id="comfy-generate-negative-prompt" type="checkbox" checked> 让剧情模型生成负向提示词（关闭可省 token，出图不受影响）</label>
-                        <p class="form-hint">关闭后，模型不再输出 negative 与角色 uc 字段。当前预设为 CFG=1，负向词本就不参与采样，关闭不影响出图。</p>
+                        <label class="check-row"><input id="comfy-generate-negative-prompt" type="checkbox" checked> 让剧情模型生成负向提示词（关闭可省 token）</label>
+                        <p class="form-hint">关闭后，模型不再输出 negative 与角色 uc 字段，送进 Krea2 的负向提示词整块清空（含预设固定负向词），不再显示也不再提交。画面里禁止出现男性等元素的正向规则始终保留，剧情正文照常，不受此开关影响。当前预设为 CFG=1，负向词本就不参与采样，关闭不影响出图。</p>
                     </div>
                     <div class="btn-group" style="margin-top:16px;">
                         <button id="comfy-draw-save" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> 保存</button>

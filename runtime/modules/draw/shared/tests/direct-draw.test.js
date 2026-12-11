@@ -82,6 +82,27 @@ test('direct negative composition honors effective overrides and keeps character
     for (const term of ['OVERRIDE GLOBAL', 'OVERRIDE EXTRA', 'red hair', 'gloves', 'blur']) assert.ok(out.negative.includes(term));
     assert.ok(!out.negative.includes('low quality'));
 });
+test('关闭负向开关送进 Krea2 的负向整块为空，但正向与排除男性规则不变', () => {
+    const off = { ...recipe, generateNegativePrompt: false, negativePromptOverride: 'OVERRIDE EXTRA' };
+    const batch = compile(build(), off);
+    const out = batch.artifacts[0].promptData;
+    // 真正提交到工作流的负向节点必须为空：固定负向、LLM 负向、角色 uc、覆盖全清。
+    assert.equal(out.negative, '');
+    assert.equal(batch.items[0].request.workflow['7'].inputs.text, '');
+    // 正向照常，含模型写进 characters 的英文外貌与服装。
+    for (const term of ['quality', 'silver hair', 'blue apron', 'painting', 'soft shadows']) assert.ok(out.positive.includes(term));
+});
+test('负向开关默认开启时行为不变，排除男性规则与开关无关始终存在', () => {
+    const on = compile(build(), recipe).artifacts[0].promptData;
+    for (const term of ['low quality', 'blur', 'red hair', 'gloves']) assert.ok(on.negative.includes(term));
+    const withRule = buildDirectDrawInstruction({ preset: { maxImages: 1 }, generateNegative: false });
+    const withoutRule = buildDirectDrawInstruction({ preset: { maxImages: 1 }, generateNegative: true });
+    const rule = buildDirectDrawInstruction({ preset: { maxImages: 1 } }).split('\n').find(line => line.includes('仅限 <image> 绘图'));
+    assert.ok(rule && rule.includes('禁止男性'), '排除男性规则始终在正向指令里');
+    assert.ok(withRule.includes('禁止男性') && withoutRule.includes('禁止男性'), '开关两种状态都保留排除男性规则');
+    assert.doesNotMatch(withRule, /negative:/, '关闭时不让模型写负向字段');
+    assert.match(withoutRule, /negative:/, '开启时模型写负向字段');
+});
 test('aliases cannot bypass character limits, duplicates do not double count', () => {
     assert.throws(() => build([{ ...directive, characters: ['Alice', 'Beatrice'] }]), /超过/);
     assert.equal(build([{ ...directive, characters: ['Alice', '画师'] }])[0].chars.length, 1);

@@ -774,6 +774,8 @@ export function createComfyGenerationRecipe({
         params: cloneSettingsObject(params),
         positivePrefix: params.positivePrefix,
         negativePrefix: params.negativePrefix,
+        // 负向开关一路带到编译出口：关闭时真正喂给 Krea2 的负向整块为空。
+        generateNegativePrompt: settings.generateNegativePrompt !== false,
         // 只携带有效启用的角色（分组开着且角色自己开着），后台 500 条上限也按这个数计。
         knownCharacters: cloneSettingsObject(selectEnabledCharacters(characterLibrary)),
         promptOverride: String(promptOverride || ''),
@@ -4747,7 +4749,7 @@ function buildEditedPromptData(sceneTags, characterPrompts = [], params = getEff
         scene: sceneTags,
         characterPrompts: Array.isArray(characterPrompts) ? characterPrompts : [],
         post_prompt: postPrompt,
-    }, params);
+    }, { ...params, generateNegativePrompt: getSettings().generateNegativePrompt !== false });
 }
 
 function appendEditGroup(container, { label, value, type, index = null }) {

@@ -371,6 +371,9 @@ function composeCharacterText(scene, characters) {
 }
 
 export function compileComfyPromptForTask(task, recipe = {}) {
+    // 负向生成开关的真正的“喂给 Krea2”出口：关闭时整块负向为空。
+    // 只清负向，不动正向（含排除男性的正向规则）与剧情正文。
+    const allowNegative = recipe.generateNegativePrompt !== false;
     const sourceCharacters = Array.isArray(task?.characterPrompts)
         ? task.characterPrompts.filter(Boolean)
         : assembleCharacterPrompts(task?.chars || [], recipe.knownCharacters || [], {
@@ -381,7 +384,7 @@ export function compileComfyPromptForTask(task, recipe = {}) {
     if (promptOverride) {
         return {
             positive: sanitizeFinalImagePositive(joinTags(recipe.positivePrefix, promptOverride)),
-            negative: task?.negativePrompt ?? joinTags(recipe.negativePrefix, negativeOverride),
+            negative: allowNegative ? (task?.negativePrompt ?? joinTags(recipe.negativePrefix, negativeOverride)) : '',
             characterPrompts: sourceCharacters,
         };
     }
@@ -401,7 +404,7 @@ export function compileComfyPromptForTask(task, recipe = {}) {
     const charNegative = characterPrompts.map(item => item.uc).filter(Boolean).join(', ');
     return {
         positive,
-        negative: task?.negativePrompt ?? joinTags(recipe.negativePrefix, negativeOverride, task?.extraNegativePrompt, charNegative),
+        negative: allowNegative ? (task?.negativePrompt ?? joinTags(recipe.negativePrefix, negativeOverride, task?.extraNegativePrompt, charNegative)) : '',
         characterPrompts,
     };
 }
