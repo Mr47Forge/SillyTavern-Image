@@ -4343,6 +4343,22 @@ function resumeMissedAutomaticDraw(generation = moduleLifecycleGeneration) {
     }, 400);
 }
 
+// 角色卡的变量脚本/正则可能在 GENERATION_ENDED 之后才改完正文，导致生成结束时
+// 的立即触发因正文一致性校验失败而跳过。这里在几个时间点复核，正文一旦稳定
+// 就补触发；autoGenerateForLastAI 内部对已提交/已拥有的槽位有去重，不会重复出图。
+function resumeMissedDrawWithRetry(generation = moduleLifecycleGeneration) {
+    for (const delay of [400, 1200, 2500, 4000]) {
+        setTimeout(() => {
+            if (!moduleInitialized || generation !== moduleLifecycleGeneration || getSettings().mode !== 'auto') return;
+            const ctx = getContext();
+            if (ctx.streamingProcessor?.isStopped === false) return;
+            const last = ctx.chat?.at(-1);
+            if (!last || last.is_user || last.is_system || getDirectDrawReplyState(last).state !== 'ready') return;
+            void autoGenerateForLastAI().catch(error => console.error('[ComfyDraw] resume missed draw (retry)', error));
+        }, delay);
+    }
+}
+
 async function generateAutomaticTarget(target) {
     const settings = getSettings();
     if (!moduleInitialized || target.lifecycle !== moduleLifecycleGeneration || settings.mode !== 'auto') return;
@@ -5373,6 +5389,10 @@ export async function initComfyDraw() {
         } catch (error) {
             console.error('[ComfyDraw]', error);
         }
+        // 生成结束时正文可能仍在被角色卡的变量脚本/正则改写，导致上面那次
+        // 严格一致性校验失败而跳过出图。延迟多次复核，正文稳定后自动补触发，
+        // 避免留下永远停在“等待绘图”的占位卡（已提交的槽位会被去重挡住，不会重复出图）。
+        resumeMissedDrawWithRetry(initGeneration);
     });
 
     setTimeout(() => {
