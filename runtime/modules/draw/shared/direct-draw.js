@@ -21,6 +21,19 @@ function sourceText(message) {
     return stripDrawImageSlots(stripDirectDrawSource(message?.mes || '')).replace(/\s+/g, ' ').trim();
 }
 
+export function detectReplyClosingTag(chat = []) {
+    // 识别预设强制的收尾标签（如 </game>），让绘图块被要求放在它之前。
+    for (let i = chat.length - 1; i >= 0; i--) {
+        const msg = chat[i];
+        if (!msg || msg.is_user || msg.is_system || msg.role === 'system' || msg.role === 'user') continue;
+        const text = String(msg.mes || '').trim();
+        if (!text) continue;
+        const hit = text.match(/<\/([a-zA-Z_][\w-]*)>\s*$/);
+        return hit ? `</${hit[1]}>` : '';
+    }
+    return '';
+}
+
 export function readDirectDrawDirectives(message) {
     const current = parseDrawImageDirectives(message?.mes || '',{skipInvalid:true}).filter(item => item.prompt.trim()||item.parseError);
     if (current.length) return current;
@@ -317,12 +330,14 @@ function drawingRequirements(text) {
     }).filter(Boolean).join('').trim();
 }
 
-export function buildDirectDrawInstruction({ preset = {}, prompts = {}, characters = [], worldbook = '', filterRules = [], wardrobeContext = '', recentAppearances = {} } = {}) {
+export function buildDirectDrawInstruction({ preset = {}, prompts = {}, characters = [], worldbook = '', filterRules = [], wardrobeContext = '', recentAppearances = {}, closingTag = '', missingStreak = 0 } = {}) {
     const count = Math.max(0, Math.floor(Number(preset.maxImages) || 0));
     const maxCharacters = Math.max(0, Math.floor(Number(preset.maxCharactersPerImage) || 0));
     return [
+        Number(missingStreak) > 0 ? `注意：最近 ${Number(missingStreak)} 轮回复都没有输出绘图块。本轮必须在同一条回复内输出绘图块，省略会导致无法出图。` : '',
         '[绘图指令] 正文有可见画面时，为每幅图指定其对应的正文位置。绘图指令可以集中附在回复末尾，图片会插到各自 after 引用的原文后面。下列设置仅用于绘图描述，不改变正文的对话任务。',
         '当前预设若要求通过工具输出剧情，保留预设原有的工具名称、参数结构和正文标签；必须把完整绘图块（<image>...</image> 或 [image]...[/image]）放进同一工具中承载最终剧情的文字字段末尾，与剧情一起返回，不得只在空的普通正文外追加，也不得放进思考或状态字段。无需另建或额外执行绘图工具。普通文本回复则把绘图块附在同一条回复末尾。',
+        closingTag ? `本轮预设要求回复以 ${closingTag} 收尾：把绘图块紧贴在该收尾标签之前输出，放在正文结束处、${closingTag} 之前一行；不得放在 ${closingTag} 之后，也不得塞进 <think_nya> 等思考/状态块。` : '',
         drawingRequirements(prompts.topSystem) ? `以下仅约束绘图字段的选景与视角，正文身份和叙述服从酒馆预设：\n${drawingRequirements(prompts.topSystem)}` : '',
         drawingRequirements(prompts.sceneRules) ? `以下仅为图片画面规则：\n${drawingRequirements(prompts.sceneRules)}` : '',
         // Keep planner-role instructions out of the native chat preset.

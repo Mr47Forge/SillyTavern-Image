@@ -141,12 +141,20 @@ export function stripDrawArtifactsFromMessage(text) {
 }
 
 const DRAW_EXTENSION_PROMPT_KEY = 'SillyTavernImage.DirectDraw';
+const DRAW_EXTENSION_PROMPT_SYS_KEY = 'SillyTavernImage.DirectDraw.System';
+const TOOLCALL_GUIDE_PREFIX = '\u3010ToolCall\u5f15\u5bfc\u3011[UserDrawingInstructions]\n';
 
 function setDrawPrompt(value = '') {
-    // Use the host's independent extension prompt channel. A USER-role prompt
-    // respects the existing preset's SYSTEM/DEVELOPER output contract.
+    // 双通道注入：系统提示区优先级最高，聊天尾部作兜底。
+    // 强契约预设（如以 </game> 收尾的预设）会压制聊天内的用户消息，
+    // 因此系统通道必须在，并且去掉只适用于工具通道的引导前缀。
+    const systemValue = String(value || '').indexOf(TOOLCALL_GUIDE_PREFIX) === 0
+        ? String(value).slice(TOOLCALL_GUIDE_PREFIX.length)
+        : String(value || '');
     setExtensionPrompt(DRAW_EXTENSION_PROMPT_KEY, value, extension_prompt_types.IN_CHAT, 0,
         false, extension_prompt_roles.USER);
+    setExtensionPrompt(DRAW_EXTENSION_PROMPT_SYS_KEY, systemValue, extension_prompt_types.IN_PROMPT, 0,
+        false, extension_prompt_roles.SYSTEM);
 }
 
 async function injectDrawDirectiveInstruction(chat) {

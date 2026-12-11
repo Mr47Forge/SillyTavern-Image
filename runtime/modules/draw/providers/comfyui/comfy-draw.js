@@ -24,7 +24,7 @@ import { ComfyDrawStorage } from "../../../../core/server-storage.js";
 import { expandScenePromptText, loadScenePromptRuntime } from "../../shared/scene-prompt-expansion.js";
 import { createSceneSource, normalizeMessageSceneSourceText } from "../../shared/scene-source.js";
 import { resolveSettingsViewport } from './settings-viewport.js';
-import { readDirectDrawDirectives, rememberDirectDrawDirectives, buildDirectDrawTasks, buildDirectDrawInstruction, stripDirectDrawSource, getDirectDrawWorldbook, getDirectDrawReplyState } from '../../shared/direct-draw.js';
+import { readDirectDrawDirectives, rememberDirectDrawDirectives, buildDirectDrawTasks, buildDirectDrawInstruction, stripDirectDrawSource, getDirectDrawWorldbook, getDirectDrawReplyState, detectReplyClosingTag } from '../../shared/direct-draw.js';
 import { readHostVisibleNarrative } from '../../shared/host-visible-scene.js';
 import { buildWardrobeLedger, formatWardrobeLedger } from '../../shared/wardrobe-continuity.js';
 import { renderDirectDrawFields } from '../../shared/direct-draw-preview.js';
@@ -4405,6 +4405,15 @@ async function getDirectDrawInstruction(chat = getContext().chat || []) {
     // come from the active SillyTavern chat where saved directives actually live.
     const activeWardrobeChat = typeof getContext === 'function' && Array.isArray(getContext()?.chat)
         ? getContext().chat : chat;
+    const closingTag = detectReplyClosingTag(activeWardrobeChat);
+    let missingStreak = 0;
+    for (let i = activeWardrobeChat.length - 1; i >= 0 && missingStreak < 3; i--) {
+        const histMsg = activeWardrobeChat[i];
+        if (!histMsg || histMsg.is_user || histMsg.is_system) continue;
+        if (!String(histMsg.mes || '').trim()) continue;
+        if (readDirectDrawDirectives(histMsg).length) break;
+        missingStreak++;
+    }
     const worldbook=await getActiveDrawingWorldbook(chat,shared);
     if(typeof getContext==='function'){
         const ctx=getContext(),active=ctx.chat||[];
@@ -4414,6 +4423,8 @@ async function getDirectDrawInstruction(chat = getContext().chat || []) {
         preset: getActivePreset(settings), prompts,
         characters: selectEnabledCharacters(characterLibraryFromSettings(shared)),
         worldbook,
+        closingTag,
+        missingStreak,
         recentAppearances:Object.fromEntries([...buildRecentAppearanceLedger(activeWardrobeChat,{
             readDirectives:readDirectDrawDirectives,
         })].slice(0,24)),
